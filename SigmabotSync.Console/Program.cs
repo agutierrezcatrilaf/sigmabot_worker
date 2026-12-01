@@ -169,6 +169,7 @@ namespace SigmabotSync.Console
             int? idEjecucion = null;
             var etapasEjecutadas = new List<string>();
             bool exito = false;
+            string resultado = ResultadoEjecucion.Error;
             string mensajeError = null;
             string detalleError = null;
             string detalleResumen = null;
@@ -203,7 +204,7 @@ namespace SigmabotSync.Console
                         ? "Tipo de trabajo no configurado (campo Tipo en tabla Trabajos). Use: FileExtraction, ProjectSync, FullExtraction o FileUploadWithMetadata."
                         : "Tipo de trabajo no reconocido: " + tipoTrabajo + ". Use: FileExtraction, ProjectSync, FullExtraction o FileUploadWithMetadata.";
                     SigmabotSync.Application.Common.Utilities.Wlog("No se ejecuta: " + mensajeError, 0);
-                    GuardarResultadoTrabajo(connectionString, idTrabajo, exito: false, mensajeError);
+                    GuardarResultadoTrabajo(connectionString, idTrabajo, ResultadoEjecucion.Error, mensajeError);
                     return;
                 }
 
@@ -238,7 +239,6 @@ namespace SigmabotSync.Console
                     resumenEjecucion.Etapas = new List<string>(etapasEjecutadas);
                     if (fechaInicioEjecucion.HasValue)
                         resumenEjecucion.DuracionSeg = (int)Math.Max(0, (DateTime.Now - fechaInicioEjecucion.Value).TotalSeconds);
-                    detalleResumen = EjecucionResumenSerializer.ToJson(resumenEjecucion);
                 }
 
                 var upload = resumenEjecucion?.FileUpload;
@@ -246,15 +246,14 @@ namespace SigmabotSync.Console
                 int erroresMetadata = resumenEjecucion?.DocumentExtraction?.Errores ?? 0;
                 if (upload != null && upload.Errores > 0)
                 {
-                    exito = false;
+                    resultado = ResultadoEjecucion.TerminadoConErrores;
                     mensajeError =
                         $"{upload.Errores} archivo(s) no se pudieron enviar. Enviados: {upload.Enviados}. Ya estaban procesados: {upload.OmitidosYaProcesados}.";
                     SigmabotSync.Application.Common.Utilities.Wlog("=== Ejecución completada con errores ===", 0);
-                    GuardarResultadoTrabajo(connectionString, idTrabajo, exito: false, mensajeError);
                 }
                 else if (fileExtraction != null && (fileExtraction.Errores > 0 || erroresMetadata > 0))
                 {
-                    exito = false;
+                    resultado = ResultadoEjecucion.TerminadoConErrores;
                     var partes = new List<string>();
                     if (fileExtraction.Errores > 0)
                         partes.Add($"{fileExtraction.Errores} archivo(s) no se pudieron descargar. Guardados: {fileExtraction.Guardados}. Omitidos: {fileExtraction.Omitidos}.");
@@ -262,19 +261,17 @@ namespace SigmabotSync.Console
                         partes.Add("No se pudo actualizar la metadata de los documentos.");
                     mensajeError = string.Join(" ", partes);
                     SigmabotSync.Application.Common.Utilities.Wlog("=== Ejecución completada con errores ===", 0);
-                    GuardarResultadoTrabajo(connectionString, idTrabajo, exito: false, mensajeError);
                 }
                 else if (resumenEjecucion?.Direcciones != null && resumenEjecucion.Direcciones.Any(d => d.Errores > 0))
                 {
-                    exito = false;
+                    resultado = ResultadoEjecucion.TerminadoConErrores;
                     int erroresSync = resumenEjecucion.Direcciones.Sum(d => d.Errores);
                     mensajeError = erroresSync + " transmittal(s) no se pudieron sincronizar.";
                     SigmabotSync.Application.Common.Utilities.Wlog("=== Ejecución completada con errores ===", 0);
-                    GuardarResultadoTrabajo(connectionString, idTrabajo, exito: false, mensajeError);
                 }
                 else if (resumenEjecucion?.FullExtraction != null && resumenEjecucion.FullExtraction.Errores > 0)
                 {
-                    exito = false;
+                    resultado = ResultadoEjecucion.TerminadoConErrores;
                     var full = resumenEjecucion.FullExtraction;
                     var partesExtraccion = new List<string>();
                     if (full.ErroresDocumentos > 0)
@@ -287,23 +284,31 @@ namespace SigmabotSync.Console
                         ? string.Join(" ", partesExtraccion)
                         : "La extracción terminó con errores.";
                     SigmabotSync.Application.Common.Utilities.Wlog("=== Ejecución completada con errores ===", 0);
-                    GuardarResultadoTrabajo(connectionString, idTrabajo, exito: false, mensajeError);
                 }
                 else
                 {
+                    resultado = ResultadoEjecucion.Exitoso;
                     SigmabotSync.Application.Common.Utilities.Wlog("=== Ejecución completada ===", 0);
-                    exito = true;
-                    GuardarResultadoTrabajo(connectionString, idTrabajo, exito: true, null);
                 }
+
+                exito = resultado == ResultadoEjecucion.Exitoso;
+                if (resumenEjecucion != null)
+                {
+                    resumenEjecucion.Resultado = resultado;
+                    detalleResumen = EjecucionResumenSerializer.ToJson(resumenEjecucion);
+                }
+                GuardarResultadoTrabajo(connectionString, idTrabajo, resultado, mensajeError);
             }
             catch (Exception ex)
             {
                 SigmabotSync.Application.Common.Utilities.Wlog("ERROR: " + ex.Message, 0);
                 SigmabotSync.Application.Common.Utilities.Wlog("Stack Trace: " + ex.StackTrace, 1);
 
+                resultado = ResultadoEjecucion.Error;
+                exito = false;
                 mensajeError = ex.Message;
                 detalleError = FormatearDetalleEjecucionParaHistorial(ex);
-                GuardarResultadoTrabajo(connectionString, idTrabajo, exito: false, ex.Message);
+                GuardarResultadoTrabajo(connectionString, idTrabajo, ResultadoEjecucion.Error, ex.Message);
             }
             finally
             {
@@ -429,17 +434,17 @@ namespace SigmabotSync.Console
         }
 
         /// <summary>
-        /// Guarda en la tabla Trabajos el resultado de la última ejecución (éxito o error).
+        /// Guarda en la tabla Trabajos el resultado de la última ejecución.
         /// No lanza si falla la actualización (ej. tabla no existe) para no ocultar el error original.
         /// </summary>
-        static void GuardarResultadoTrabajo(string connectionString, int idTrabajo, bool exito, string mensajeError)
+        static void GuardarResultadoTrabajo(string connectionString, int idTrabajo, string resultado, string mensajeError)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
                 return;
             try
             {
                 var trabajosService = new TrabajosService(connectionString);
-                trabajosService.ActualizarResultadoEjecucion(idTrabajo, exito, mensajeError);
+                trabajosService.ActualizarResultadoEjecucion(idTrabajo, resultado, mensajeError);
             }
             catch (Exception ex)
             {

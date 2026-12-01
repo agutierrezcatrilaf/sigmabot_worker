@@ -23,12 +23,13 @@ namespace SigmabotSync.Infrastructure.Services
         /// Actualiza el registro en Trabajos donde id = idTrabajo. El registro debe existir (id es IDENTITY).
         /// </summary>
         /// <param name="idTrabajo">Id del trabajo (coincide con la columna id en Trabajos).</param>
-        /// <param name="exito">True si la ejecución fue exitosa, false si falló.</param>
+        /// <param name="resultado"><see cref="SigmabotSync.Domain.Execution.ResultadoEjecucion"/>.</param>
         /// <param name="mensajeError">Ignorado aquí; el detalle se guarda en <c>TrabajosEjecucion</c>.</param>
-        public void ActualizarResultadoEjecucion(int idTrabajo, bool exito, string mensajeError = null)
+        public void ActualizarResultadoEjecucion(int idTrabajo, string resultado, string mensajeError = null)
         {
             var fechaHoraUltimaEjecucion = DateTime.Now;
-            var resultado = exito ? "Exitoso" : "Error";
+            if (string.IsNullOrWhiteSpace(resultado))
+                resultado = SigmabotSync.Domain.Execution.ResultadoEjecucion.Error;
 
             const string sql = @"
                 UPDATE [Trabajos]

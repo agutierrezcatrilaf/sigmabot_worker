@@ -2,9 +2,11 @@ using System.Collections.Generic;
 
 namespace SigmabotSync.Domain.Execution
 {
-    /// <summary>Resumen JSON guardado en TrabajosEjecucion.DetalleEjecucion al terminar con éxito.</summary>
+    /// <summary>Resumen JSON guardado en TrabajosEjecucion.DetalleEjecucion cuando la ejecución termina.</summary>
     public sealed class EjecucionResumen
     {
+        /// <summary><see cref="ResultadoEjecucion"/>. Lo usa el historial para distinguir OK, terminado con errores y error del proceso.</summary>
+        public string Resultado { get; set; }
         public string Tipo { get; set; }
         public int DuracionSeg { get; set; }
         public List<string> Etapas { get; set; }

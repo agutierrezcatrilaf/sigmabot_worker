@@ -14,7 +14,7 @@ namespace SigmabotSync.Domain.Entities
         public string Estado { get; set; }
         /// <summary>Fecha y hora de la última ejecución (datetime).</summary>
         public DateTime? FechaUltimaEjecucion { get; set; }
-        /// <summary>Resultado de la última ejecución: "Exitoso", "Error", etc.</summary>
+        /// <summary>Resultado de la última ejecución: "Exitoso", "Terminado con errores" o "Error".</summary>
         public string ResultadoUltimaEjecucion { get; set; }
         /// <summary>Detalle del error de la última ejecución (null si fue exitosa).</summary>
         public string UltCorrEjecucion { get; set; }
