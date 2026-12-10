@@ -57,6 +57,9 @@ namespace SigmabotSync.Domain.Entities
         /// <summary>Tabla de homologación en la credencial BD (desde TrabajosConfiguracion Nombre=TablaHomologacion). Ej. <c>DocumentosHomologacion</c>.</summary>
         public string TablaHomologacion { get; set; }
 
+        /// <summary>PEP de <c>DocumentosMetadata</c> a cargar (TrabajosConfiguracion Nombre=Pep). Ej. 10031671.</summary>
+        public string Pep { get; set; }
+
         /// <summary>Id de la credencial Aconex en tabla Credenciales (desde TrabajosConfiguracion Nombre=CredencialAconex).</summary>
         public int? CredencialAconexId { get; set; }
 

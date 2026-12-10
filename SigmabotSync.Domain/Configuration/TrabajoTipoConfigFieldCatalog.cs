@@ -129,6 +129,13 @@ namespace SigmabotSync.Domain.Configuration
                 tiposDondeVisible: new[] { TipoTrabajoIds.FileUploadWithMetadata },
                 tiposDondeObligatorio: new[] { TipoTrabajoIds.FileUploadWithMetadata },
                 ayuda: "Tabla de equivalencias en la credencial BD. Estándar: " + FileUploadWithMetadataDefaults.TablaHomologacion + "."),
+
+            new TrabajoConfiguracionCampoDefinicion(
+                TrabajosConfiguracionKeyNames.Pep,
+                "PEP",
+                tiposDondeVisible: new[] { TipoTrabajoIds.FileUploadWithMetadata },
+                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileUploadWithMetadata },
+                ayuda: "Solo se cargan certificados de DocumentosMetadata con esta columna PEP. Ej. 10031671."),
         };
 
         public static IReadOnlyList<TrabajoConfiguracionCampoDefinicion> ObtenerTodos()

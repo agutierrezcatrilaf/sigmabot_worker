@@ -133,6 +133,10 @@ namespace SigmabotSync.Infrastructure.Services
                                 case "TablaHomologacion":
                                     result.TablaHomologacion = valor;
                                     break;
+                                case "Pep":
+                                case "PEP":
+                                    result.Pep = valor;
+                                    break;
                                 case "CredencialAconex":
                                     if (int.TryParse(valor, out int idAconex))
                                         result.CredencialAconexId = idAconex;

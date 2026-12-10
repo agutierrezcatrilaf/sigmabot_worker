@@ -109,7 +109,7 @@ namespace SigmabotSync.Application.FileExtraction
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "Id", "Procesado", "PathFisico", "HashArchivo", "Size", "Extension", "PathId",
-                "CreadoEn", "DocumentoId", "ACXProjectId", "NumeroTransmittal"
+                "CreadoEn", "DocumentoId", "ACXProjectId", "NumeroTransmittal", "PEP"
             };
 
         public async Task RunAsync()
@@ -141,13 +141,20 @@ namespace SigmabotSync.Application.FileExtraction
                     + FileUploadWithMetadataDefaults.TablaHomologacion + ".");
             }
 
+            string pep = _trabajoConfig.Pep?.Trim();
+            if (string.IsNullOrWhiteSpace(pep))
+            {
+                throw new InvalidOperationException(
+                    "FileUploadWithMetadata requiere Pep en TrabajosConfiguracion (columna DocumentosMetadata.PEP, ej. 10031671).");
+            }
+
             Action<string, int> log = (msg, nivel) => OnStatus?.Invoke(msg, nivel);
 
             _disciplinePorOrigen = CargarHomologacionDiscipline(connectionStringBd, tablaHomologacion, log);
             SyncLog.Info(log, "Homologación de Discipline: " + _disciplinePorOrigen.Sum(par => par.Value.Count) + " valores.");
-            SyncLog.Info(log, "Leyendo los documentos para enviar.");
-            SyncLog.Debug(log, $"Leyendo {tablaMetadata} + {tablaPaths}...");
-            DataTable metadata = LeerMetadataConPaths(connectionStringBd, tablaMetadata, tablaPaths);
+            SyncLog.Info(log, "Leyendo los documentos para enviar. PEP " + pep + ".");
+            SyncLog.Debug(log, $"Leyendo {tablaMetadata} + {tablaPaths} WHERE PEP={pep}...");
+            DataTable metadata = LeerMetadataConPaths(connectionStringBd, tablaMetadata, tablaPaths, pep);
             if (metadata == null || metadata.Rows.Count == 0)
             {
                 SyncLog.Info(log, "No hay documentos para enviar.");
@@ -274,8 +281,8 @@ namespace SigmabotSync.Application.FileExtraction
             };
         }
 
-        /// <summary>JOIN metadata + paths: una fila por archivo a subir.</summary>
-        private static DataTable LeerMetadataConPaths(string connectionString, string tablaMetadata, string tablaPaths)
+        /// <summary>JOIN metadata + paths: una fila por archivo a subir, solo del PEP del trabajo.</summary>
+        private static DataTable LeerMetadataConPaths(string connectionString, string tablaMetadata, string tablaPaths, string pep)
         {
             string metaEsc = "[" + tablaMetadata.Replace("]", "]]") + "]";
             string pathsEsc = "[" + tablaPaths.Replace("]", "]]") + "]";
@@ -283,6 +290,7 @@ namespace SigmabotSync.Application.FileExtraction
                 SELECT m.*, p.[PathFisico], p.[HashArchivo], p.[Size], p.[Extension], p.[Id] AS [PathId]
                 FROM {metaEsc} m
                 INNER JOIN {pathsEsc} p ON p.[DocumentoId] = m.[Id]
+                WHERE m.[PEP] = @Pep
                 ORDER BY m.[Id], p.[Id]";
 
             var dt = new DataTable();
@@ -290,9 +298,12 @@ namespace SigmabotSync.Application.FileExtraction
             {
                 cn.Open();
                 using (var cmd = new SqlCommand(sql, cn))
-                using (var adapter = new SqlDataAdapter(cmd))
                 {
-                    adapter.Fill(dt);
+                    cmd.Parameters.AddWithValue("@Pep", pep);
+                    using (var adapter = new SqlDataAdapter(cmd))
+                    {
+                        adapter.Fill(dt);
+                    }
                 }
             }
             return dt;

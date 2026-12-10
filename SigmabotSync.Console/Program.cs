@@ -902,6 +902,7 @@ namespace SigmabotSync.Console
                 "Configuración FileUploadWithMetadata (IdTrabajo=" + trabajoConfig.IdTrabajo + "): Proyecto=" + projectName
                 + ", IdProyecto=" + projectId + ", TablaMetadata=" + tablaMetadata + ", TablaPaths=" + tablaPaths
                 + ", TablaHomologacion=" + FileUploadWithMetadataDefaults.ResolverTablaHomologacion(trabajoConfig.TablaHomologacion)
+                + ", Pep=" + (trabajoConfig.Pep ?? "").Trim()
                 + ", Credencial Aconex=" + credAconex.Nombre + " (" + credAconex.Aconex_Instancia + ")"
                 + ", Credencial BD=" + credBd.Nombre + " → " + credBd.BD_Servidor + "/" + credBd.BD_BaseDatos, 1);
             SigmabotSync.Application.Common.Utilities.Wlog("", 0);
@@ -1000,6 +1001,12 @@ namespace SigmabotSync.Console
                         "ERROR: FileUploadWithMetadata requiere TablaMetadata=" + FileUploadWithMetadataDefaults.TablaMetadata
                         + ", TablaPaths=" + FileUploadWithMetadataDefaults.TablaPaths
                         + " y TablaHomologacion=" + FileUploadWithMetadataDefaults.TablaHomologacion + ".", 0);
+                    return null;
+                }
+                if (string.IsNullOrWhiteSpace(trabajoConfig.Pep))
+                {
+                    SigmabotSync.Application.Common.Utilities.Wlog(
+                        "ERROR: Falta Pep en TrabajosConfiguracion. Es el valor de DocumentosMetadata.PEP que se va a cargar (ej. 10031671).", 0);
                     return null;
                 }
             }
