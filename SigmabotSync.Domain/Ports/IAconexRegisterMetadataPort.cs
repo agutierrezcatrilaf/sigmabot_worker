@@ -13,5 +13,13 @@ namespace SigmabotSync.Domain.Ports
             string documentId,
             string authorizationHeaderBase64,
             CancellationToken cancellationToken = default);
+
+        /// <summary>XML crudo de metadata. Incluye campos de proyecto que <see cref="DocumentMetadata"/> no declara.</summary>
+        Task<string> GetRegisterMetadataXmlAsync(
+            string baseUrl,
+            string projectId,
+            string documentId,
+            string authorizationHeaderBase64,
+            CancellationToken cancellationToken = default);
     }
 }

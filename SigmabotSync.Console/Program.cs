@@ -2,6 +2,7 @@ using SigmabotSync.Application.Common;
 using SigmabotSync.Application.Extraction;
 using SigmabotSync.Application.FileExtraction;
 using SigmabotSync.Application.Synchronization;
+using SigmabotSync.Application.Synchronization.Bechtel;
 using SigmabotSync.Domain.Config;
 using SigmabotSync.Domain.Configuration;
 using SigmabotSync.Domain.Entities;
@@ -196,13 +197,14 @@ namespace SigmabotSync.Console
                 bool tipoValido = tipoTrabajo == TipoTrabajoIds.FileExtraction
                     || tipoTrabajo == TipoTrabajoIds.ProjectSync
                     || tipoTrabajo == TipoTrabajoIds.FullExtraction
-                    || tipoTrabajo == TipoTrabajoIds.FileUploadWithMetadata;
+                    || tipoTrabajo == TipoTrabajoIds.FileUploadWithMetadata
+                    || tipoTrabajo == TipoTrabajoIds.BechtelSync;
 
                 if (!tipoValido)
                 {
                     mensajeError = string.IsNullOrEmpty(tipoTrabajo)
-                        ? "Tipo de trabajo no configurado (campo Tipo en tabla Trabajos). Use: FileExtraction, ProjectSync, FullExtraction o FileUploadWithMetadata."
-                        : "Tipo de trabajo no reconocido: " + tipoTrabajo + ". Use: FileExtraction, ProjectSync, FullExtraction o FileUploadWithMetadata.";
+                        ? "Tipo de trabajo no configurado (campo Tipo en tabla Trabajos). Use: FileExtraction, ProjectSync, FullExtraction, FileUploadWithMetadata o BechtelSync."
+                        : "Tipo de trabajo no reconocido: " + tipoTrabajo + ". Use: FileExtraction, ProjectSync, FullExtraction, FileUploadWithMetadata o BechtelSync.";
                     SigmabotSync.Application.Common.Utilities.Wlog("No se ejecuta: " + mensajeError, 0);
                     GuardarResultadoTrabajo(connectionString, idTrabajo, ResultadoEjecucion.Error, mensajeError);
                     return;
@@ -231,6 +233,9 @@ namespace SigmabotSync.Console
                         break;
                     case TipoTrabajoIds.FileUploadWithMetadata:
                         resumenEjecucion = await EjecutarFileUploadWithMetadataAsync(trabajoConfig, credAconex, credBd, etapasEjecutadas);
+                        break;
+                    case TipoTrabajoIds.BechtelSync:
+                        resumenEjecucion = await EjecutarBechtelSyncAsync(trabajoConfig, credAconex, credBd, etapasEjecutadas);
                         break;
                 }
 
@@ -713,6 +718,86 @@ namespace SigmabotSync.Console
         }
 
         /// <summary>
+        /// Ejecuta BechtelSync: lee transmittals de Bechtel y crea o actualiza documentos en SALFA.
+        /// </summary>
+        private static async Task<EjecucionResumen> EjecutarBechtelSyncAsync(
+            TrabajoConfiguracion trabajoConfig,
+            Credencial credAconex,
+            Credencial credBd,
+            List<string> etapasEjecutadas)
+        {
+            string auth = SigmabotSync.Application.Common.Utilities.EncodeTexto(
+                (credAconex.Aconex_Usuario ?? "") + ":" + (credAconex.Aconex_Clave ?? ""));
+            string baseUrl = credAconex.GetAconexBaseUrl();
+            int diasLookback = trabajoConfig.ResolverDiasLookbackTransmittal();
+            string bdConnection = credBd.GetConnectionString();
+            string bechtelLabel = string.IsNullOrWhiteSpace(trabajoConfig.Proyecto) ? "Bechtel" : trabajoConfig.Proyecto.Trim();
+            string salfaLabel = string.IsNullOrWhiteSpace(trabajoConfig.Proyecto2) ? "SALFA" : trabajoConfig.Proyecto2.Trim();
+
+            SigmabotSync.Application.Common.Utilities.Wlog(
+                "Sincronizando " + bechtelLabel + " → " + salfaLabel + ".", 0);
+            SigmabotSync.Application.Common.Utilities.Wlog(
+                "Configuración BechtelSync (IdTrabajo=" + trabajoConfig.IdTrabajo + "): Bechtel="
+                + trabajoConfig.IdProyecto + ", SALFA=" + trabajoConfig.IdProyecto2
+                + ", BandejaOrigen=" + (string.IsNullOrWhiteSpace(trabajoConfig.BandejaOrigen) ? "inbox" : trabajoConfig.BandejaOrigen.Trim())
+                + ", CorrTypeIdOrigen=" + trabajoConfig.CorrTypeIdOrigen
+                + ", DiasLookbackTransmittal=" + diasLookback, 1);
+            SigmabotSync.Application.Common.Utilities.Wlog("", 0);
+
+            var httpGet = new AconexHttpGetAdapter();
+            IMailTransmittalReadPort mailRead = new AconexMailTransmittalAdapter(httpGet);
+            ITransmittalSyncStatePort syncState = new TransmittalSyncStateService(bdConnection);
+
+            using (var registerWritePort = new AconexRegisterWriteAdapter())
+            using (var contentPort = new AconexRegisterDocumentContentAdapter())
+            using (var registerSearchPort = new AconexRegisterSearchAdapter())
+            using (var registerMetadataPort = new AconexRegisterMetadataAdapter())
+            {
+                var syncService = new BechtelSyncService(
+                    mailRead, registerWritePort, contentPort, registerSearchPort, registerMetadataPort, syncState);
+
+                var request = new BechtelSyncRunRequest
+                {
+                    IdTrabajo = trabajoConfig.IdTrabajo,
+                    BaseUrl = baseUrl,
+                    AuthorizationHeaderBase64 = auth,
+                    IntegrationId = credAconex.Aconex_IntegrationId ?? "",
+                    OrgId = credAconex.Aconex_OrganizationId ?? "",
+                    UserId = credAconex.Aconex_UserId ?? "",
+                    DiasLookback = diasLookback,
+                    BechtelProjectId = trabajoConfig.IdProyecto.Trim(),
+                    BechtelLabel = bechtelLabel,
+                    SalfaProjectId = trabajoConfig.IdProyecto2.Trim(),
+                    SalfaLabel = salfaLabel,
+                    BandejaOrigen = trabajoConfig.BandejaOrigen,
+                    CorrTypeIdOrigen = trabajoConfig.CorrTypeIdOrigen.Value,
+                    CampoCodigoBechtel = trabajoConfig.CampoCodigoBechtel,
+                    CampoCodigoCliente = trabajoConfig.CampoCodigoCliente,
+                    CamposConsultaOrigen = trabajoConfig.CamposConsulta
+                };
+
+                var syncResult = await syncService.RunAsync(
+                    request,
+                    (status, nivel) =>
+                    {
+                        string linea = nivel == 0 ? status : "[BechtelSync] " + status;
+                        SigmabotSync.Application.Common.Utilities.Wlog(linea, nivel);
+                    });
+
+                etapasEjecutadas.Add("BechtelSync");
+
+                var direccion = EjecucionResumenSerializer.FromTransmittalResult(syncResult);
+                return new EjecucionResumen
+                {
+                    Tipo = TipoTrabajoIds.BechtelSync,
+                    Direcciones = direccion == null
+                        ? new List<ProjectSyncDireccionResumen>()
+                        : new List<ProjectSyncDireccionResumen> { direccion }
+                };
+            }
+        }
+
+        /// <summary>
         /// Ejecuta FullExtraction: Documentos, ProcessIncidents, Correos y FlujosdeTrabajo (workers de Extraction).
         /// </summary>
         private static Task<EjecucionResumen> EjecutarFullExtractionAsync(
@@ -1007,6 +1092,20 @@ namespace SigmabotSync.Console
                 {
                     SigmabotSync.Application.Common.Utilities.Wlog(
                         "ERROR: Falta Pep en TrabajosConfiguracion. Es el valor de DocumentosMetadata.PEP que se va a cargar (ej. 10031671).", 0);
+                    return null;
+                }
+            }
+
+            if (tipoTrabajo == TipoTrabajoIds.BechtelSync)
+            {
+                if (string.IsNullOrWhiteSpace(trabajoConfig.IdProyecto2))
+                {
+                    SigmabotSync.Application.Common.Utilities.Wlog("ERROR: BechtelSync requiere IdProyecto (Bechtel) e IdProyecto2 (SALFA).", 0);
+                    return null;
+                }
+                if (!trabajoConfig.CorrTypeIdOrigen.HasValue || trabajoConfig.CorrTypeIdOrigen.Value <= 0)
+                {
+                    SigmabotSync.Application.Common.Utilities.Wlog("ERROR: BechtelSync requiere CorrTypeIdOrigen, el tipo de correspondencia de los transmittals Bechtel.", 0);
                     return null;
                 }
             }

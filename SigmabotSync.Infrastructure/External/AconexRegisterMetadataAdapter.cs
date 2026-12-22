@@ -26,6 +26,21 @@ namespace SigmabotSync.Infrastructure.External
             string authorizationHeaderBase64,
             CancellationToken cancellationToken = default)
         {
+            string xml = await GetRegisterMetadataXmlAsync(
+                baseUrl, projectId, documentId, authorizationHeaderBase64, cancellationToken).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(xml))
+                return null;
+
+            return DeserializeMetadata(xml);
+        }
+
+        public async Task<string> GetRegisterMetadataXmlAsync(
+            string baseUrl,
+            string projectId,
+            string documentId,
+            string authorizationHeaderBase64,
+            CancellationToken cancellationToken = default)
+        {
             if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(documentId))
                 return null;
 
@@ -43,10 +58,7 @@ namespace SigmabotSync.Infrastructure.External
                         return null;
 
                     string xml = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (string.IsNullOrWhiteSpace(xml))
-                        return null;
-
-                    return DeserializeMetadata(xml);
+                    return string.IsNullOrWhiteSpace(xml) ? null : xml;
                 }
             }
         }

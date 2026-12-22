@@ -157,6 +157,19 @@ namespace SigmabotSync.Infrastructure.Services
                                 case "CamposConsultaRegistroDestinoSalfa":
                                     result.CamposConsultaRegistroDestinoSalfa = valor;
                                     break;
+                                case "BandejaOrigen":
+                                    result.BandejaOrigen = valor;
+                                    break;
+                                case "CorrTypeIdOrigen":
+                                    if (int.TryParse(valor, out int corrTypeId) && corrTypeId > 0)
+                                        result.CorrTypeIdOrigen = corrTypeId;
+                                    break;
+                                case "CampoCodigoBechtel":
+                                    result.CampoCodigoBechtel = valor;
+                                    break;
+                                case "CampoCodigoCliente":
+                                    result.CampoCodigoCliente = valor;
+                                    break;
                             }
                         }
 

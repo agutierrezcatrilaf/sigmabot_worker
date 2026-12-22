@@ -9,5 +9,7 @@ namespace SigmabotSync.Domain.Configuration
         public const string ProjectSync = "ProjectSync";
         public const string FullExtraction = "FullExtraction";
         public const string FileUploadWithMetadata = "FileUploadWithMetadata";
+        /// <summary>Sincronización Bechtel → SALFA. No usa las reglas de ProjectSync Codelco–SALFA.</summary>
+        public const string BechtelSync = "BechtelSync";
     }
 }

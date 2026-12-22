@@ -14,37 +14,37 @@ namespace SigmabotSync.Domain.Configuration
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.IdProyecto,
                 "Id proyecto Aconex (lado 1)",
-                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
-                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
-                ayuda: "ProjectId en Aconex (lado 1). En ProjectSync se lee su sentbox y se sincroniza en el lado 2."),
+                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
+                ayuda: "ProjectId en Aconex. En BechtelSync es el proyecto Bechtel de origen."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.IdProyecto2,
                 "Id proyecto Aconex (lado 2)",
-                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync },
-                tiposDondeObligatorio: Array.Empty<string>(),
-                ayuda: "Segundo proyecto del par. Se lee su sentbox y se sincroniza en el lado 1 (y viceversa)."),
+                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: new[] { TipoTrabajoIds.BechtelSync },
+                ayuda: "Segundo proyecto del par. En BechtelSync es el proyecto SALFA de destino."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.Proyecto,
                 "Nombre proyecto 1 (logs)",
-                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
+                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
                 tiposDondeObligatorio: Array.Empty<string>(),
                 ayuda: "Opcional; mejora logs."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.Proyecto2,
                 "Nombre proyecto 2 (logs)",
-                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync },
+                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
                 tiposDondeObligatorio: Array.Empty<string>(),
                 ayuda: "Etiqueta opcional para el segundo proyecto del par."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.DiasLookbackTransmittal,
                 "Días lookback transmitals",
-                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync },
+                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
                 tiposDondeObligatorio: Array.Empty<string>(),
-                ayuda: "Días hacia atrás para buscar transmitals en inbox del origen. Default 30."),
+                ayuda: "Días hacia atrás para buscar transmitals del origen. Default 30."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.DiasLookbackCorreos,
@@ -70,15 +70,15 @@ namespace SigmabotSync.Domain.Configuration
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.CredencialAconex,
                 "Id credencial Aconex",
-                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
-                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
+                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
                 ayuda: "Id en tabla Credenciales con Tipo = Aconex."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.CredencialBD,
                 "Id credencial BD",
-                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
-                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync },
+                tiposDondeVisible: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: new[] { TipoTrabajoIds.FileExtraction, TipoTrabajoIds.FullExtraction, TipoTrabajoIds.FileUploadWithMetadata, TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
                 ayuda: "Id en tabla Credenciales con Tipo = BD (estado de sync y mapeos)."),
 
             new TrabajoConfiguracionCampoDefinicion(
@@ -136,6 +136,34 @@ namespace SigmabotSync.Domain.Configuration
                 tiposDondeVisible: new[] { TipoTrabajoIds.FileUploadWithMetadata },
                 tiposDondeObligatorio: new[] { TipoTrabajoIds.FileUploadWithMetadata },
                 ayuda: "Solo se cargan certificados de DocumentosMetadata con esta columna PEP. Ej. 10031671."),
+
+            new TrabajoConfiguracionCampoDefinicion(
+                TrabajosConfiguracionKeyNames.BandejaOrigen,
+                "Bandeja de transmittals Bechtel",
+                tiposDondeVisible: new[] { TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: Array.Empty<string>(),
+                ayuda: "inbox o sentbox del proyecto Bechtel. Si se deja vacío, se usa inbox."),
+
+            new TrabajoConfiguracionCampoDefinicion(
+                TrabajosConfiguracionKeyNames.CorrTypeIdOrigen,
+                "Tipo de correspondencia Bechtel",
+                tiposDondeVisible: new[] { TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: new[] { TipoTrabajoIds.BechtelSync },
+                ayuda: "corrtypeid de los transmittals Bechtel que deben sincronizarse. No usar el 23 de Codelco salvo que Bechtel lo confirme."),
+
+            new TrabajoConfiguracionCampoDefinicion(
+                TrabajosConfiguracionKeyNames.CampoCodigoBechtel,
+                "Campo SALFA Código Bechtel",
+                tiposDondeVisible: new[] { TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: Array.Empty<string>(),
+                ayuda: "Identificador del campo donde SALFA guarda el Document No de Bechtel. Default CdigoBechtel_singleLineText."),
+
+            new TrabajoConfiguracionCampoDefinicion(
+                TrabajosConfiguracionKeyNames.CampoCodigoCliente,
+                "Campo SALFA Código Cliente",
+                tiposDondeVisible: new[] { TipoTrabajoIds.BechtelSync },
+                tiposDondeObligatorio: Array.Empty<string>(),
+                ayuda: "Identificador del campo SALFA para Client Doc No. Default CdigoCliente_singleLineText."),
         };
 
         public static IReadOnlyList<TrabajoConfiguracionCampoDefinicion> ObtenerTodos()

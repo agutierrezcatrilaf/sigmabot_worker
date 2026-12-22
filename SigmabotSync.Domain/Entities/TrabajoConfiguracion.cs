@@ -89,6 +89,18 @@ namespace SigmabotSync.Domain.Entities
         /// </summary>
         public string CamposConsultaRegistroDestinoSalfa { get; set; }
 
+        /// <summary>BechtelSync: inbox o sentbox del origen. Vacío = inbox.</summary>
+        public string BandejaOrigen { get; set; }
+
+        /// <summary>BechtelSync: corrtypeid de los transmittals que se leen en Bechtel.</summary>
+        public int? CorrTypeIdOrigen { get; set; }
+
+        /// <summary>BechtelSync: campo SALFA con el número Bechtel. Default CdigoBechtel_singleLineText.</summary>
+        public string CampoCodigoBechtel { get; set; }
+
+        /// <summary>BechtelSync: campo SALFA con el Client Doc No. Default CdigoCliente_singleLineText.</summary>
+        public string CampoCodigoCliente { get; set; }
+
         /// <summary>Tipo de trabajo: FileExtraction, ProjectSync, FullExtraction. Viene del campo Tipo de la tabla Trabajos.</summary>
         public string TipoTrabajo { get; set; }
 

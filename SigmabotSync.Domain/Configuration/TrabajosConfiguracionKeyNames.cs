@@ -34,5 +34,13 @@ namespace SigmabotSync.Domain.Configuration
         public const string CamposConsultaRegistroDestino = "CamposConsultaRegistroDestino";
         /// <summary>returnFields extra register/search destino SALFA (supersede ida Codelco→SALFA).</summary>
         public const string CamposConsultaRegistroDestinoSalfa = "CamposConsultaRegistroDestinoSalfa";
+        /// <summary>BechtelSync: inbox o sentbox del proyecto Bechtel. Default inbox.</summary>
+        public const string BandejaOrigen = "BandejaOrigen";
+        /// <summary>BechtelSync: corrtypeid de los transmittals Bechtel que disparan la ida.</summary>
+        public const string CorrTypeIdOrigen = "CorrTypeIdOrigen";
+        /// <summary>BechtelSync: identificador SALFA donde se guarda el Document No de Bechtel.</summary>
+        public const string CampoCodigoBechtel = "CampoCodigoBechtel";
+        /// <summary>BechtelSync: identificador SALFA del Client Doc No.</summary>
+        public const string CampoCodigoCliente = "CampoCodigoCliente";
     }
 }
