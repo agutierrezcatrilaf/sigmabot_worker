@@ -30,6 +30,25 @@ namespace SigmabotSync.Domain.Configuration
             { "Code 2 - Resubmit. Work may proceed", "Revise and resubmit" },
             };
 
+        /// <summary>
+        /// Vuelta SALFA → Bechtel. Si dos estatus Bechtel caen en el mismo SALFA, se usa el primero de la hoja.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> EstatusPorStatusSalfa =
+            new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+            {
+            { "Emitido para uso", "For Use" },
+            { "Sin empezar", "Placeholder" },
+            { "Emitido para información", "For Information" },
+            { "Emitido para Revisión", "For Review" },
+            { "Emitido para construcción", "For Construction" },
+            { "Anulado", "Void" },
+            { "Emitido para Licitación", "For Quote" },
+            { "Emitido para compra (Issued for purchase)", "For Purchase" },
+            { "Emitido para aprobación", "Code 1 - Accepted. Work may proceed" },
+            { "Aceptado con comentarios", "Code 1C - Accepted. Work may proceed" },
+            { "Revise and resubmit", "Code 2 - Resubmit. Work may proceed" },
+            };
+
         public static readonly IReadOnlyDictionary<string, string> DisciplinaPorDisciplineBechtel =
             new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
             {

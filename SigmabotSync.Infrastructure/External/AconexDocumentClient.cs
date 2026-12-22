@@ -17,9 +17,9 @@ namespace SigmabotSync.Infrastructure.External
 
         public async Task<List<DocumentIntegrityInfo>> GetChangedDocumentsAsync(string projectId, DateTime since)
         {
-            string url =
+            string url = AconexAuthSession.RewriteUrl(
                 $"https://us1.aconex.com/api/projects/{projectId}/register/integrity" +
-                $"?everythingsince={since:yyyy-MM-ddTHH:mm:ss.fffZ}&show_document_history=true";
+                $"?everythingsince={since:yyyy-MM-ddTHH:mm:ss.fffZ}&show_document_history=true");
 
             using (var client = CreateClient())
             {
@@ -35,7 +35,7 @@ namespace SigmabotSync.Infrastructure.External
 
         public async Task<DocumentMetadata> GetDocumentMetadataAsync(string projectId, string documentId)
         {
-            string url = $"https://us1.aconex.com/api/projects/{projectId}/register/{documentId}/metadata";
+            string url = AconexAuthSession.RewriteUrl($"https://us1.aconex.com/api/projects/{projectId}/register/{documentId}/metadata");
 
             using (var client = CreateClient())
             {

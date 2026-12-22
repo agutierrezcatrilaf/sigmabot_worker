@@ -53,7 +53,7 @@ namespace SigmabotSync.Infrastructure.External
                 pageNumber = 1;
 
             string root = baseUrl.TrimEnd('/');
-            string uri = $"{root}/api/projects/{projectId}/register/search";
+            string uri = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register/search");
 
             bool filterByDocNo = !string.IsNullOrWhiteSpace(filterDocumentNo);
             var body = new Dictionary<string, object>
@@ -82,7 +82,7 @@ namespace SigmabotSync.Infrastructure.External
             string jsonBody = JsonConvert.SerializeObject(body);
             using (var request = new HttpRequestMessage(HttpMethod.Post, uri))
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authorizationHeaderBase64);
+                AconexAuthSession.Apply(request.Headers, authorizationHeaderBase64);
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
                 request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
 

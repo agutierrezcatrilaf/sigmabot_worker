@@ -31,11 +31,11 @@ namespace SigmabotSync.Infrastructure.External
             CancellationToken cancellationToken = default)
         {
             string root = string.IsNullOrWhiteSpace(baseUrl) ? "https://us1.aconex.com" : baseUrl.TrimEnd('/');
-            string schemaUrl = $"{root}/api/projects/{projectId}/register/schema";
+            string schemaUrl = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register/schema");
 
             using (var request = new HttpRequestMessage(HttpMethod.Get, schemaUrl))
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authorizationHeaderBase64);
+                AconexAuthSession.Apply(request.Headers, authorizationHeaderBase64);
                 if (!string.IsNullOrEmpty(integrationIdOrNull))
                     request.Headers.TryAddWithoutValidation("X-Application-Key", integrationIdOrNull);
 
@@ -59,7 +59,7 @@ namespace SigmabotSync.Infrastructure.External
             CancellationToken cancellationToken = default)
         {
             string root = string.IsNullOrWhiteSpace(baseUrl) ? "https://us1.aconex.com" : baseUrl.TrimEnd('/');
-            string url = $"{root}/api/projects/{projectId}/register";
+            string url = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register");
             return PostMultipartStringAsync(url, authorizationHeaderBase64, integrationIdOrNull, multipartBody, boundary, DefaultTimeout, cancellationToken);
         }
 
@@ -77,7 +77,7 @@ namespace SigmabotSync.Infrastructure.External
                 throw new ArgumentException("documentId requerido.", nameof(documentId));
 
             string root = string.IsNullOrWhiteSpace(baseUrl) ? "https://us1.aconex.com" : baseUrl.TrimEnd('/');
-            string url = $"{root}/api/projects/{projectId}/register/{documentId}/supersede";
+            string url = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register/{documentId}/supersede");
             return PostMultipartStringAsync(url, authorizationHeaderBase64, integrationIdOrNull, multipartBody, boundary, DefaultTimeout, cancellationToken);
         }
 
@@ -93,7 +93,7 @@ namespace SigmabotSync.Infrastructure.External
             CancellationToken cancellationToken = default)
         {
             string root = string.IsNullOrWhiteSpace(baseUrl) ? "https://us1.aconex.com" : baseUrl.TrimEnd('/');
-            string url = $"{root}/api/projects/{projectId}/register";
+            string url = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register");
             return PostMultipartFileAsync(
                 url, authorizationHeaderBase64, integrationIdOrNull, xmlDocument, filePath, fileName, boundary, cancellationToken);
         }
@@ -114,7 +114,7 @@ namespace SigmabotSync.Infrastructure.External
                 throw new ArgumentException("documentId requerido.", nameof(documentId));
 
             string root = string.IsNullOrWhiteSpace(baseUrl) ? "https://us1.aconex.com" : baseUrl.TrimEnd('/');
-            string url = $"{root}/api/projects/{projectId}/register/{documentId}/supersede";
+            string url = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register/{documentId}/supersede");
             return PostMultipartFileAsync(
                 url, authorizationHeaderBase64, integrationIdOrNull, xmlDocument, filePath, fileName, boundary, cancellationToken);
         }
@@ -130,7 +130,7 @@ namespace SigmabotSync.Infrastructure.External
         {
             using (var request = new HttpRequestMessage(HttpMethod.Post, requestUrl))
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authorizationHeaderBase64);
+                AconexAuthSession.Apply(request.Headers, authorizationHeaderBase64);
                 if (!string.IsNullOrEmpty(integrationIdOrNull))
                     request.Headers.TryAddWithoutValidation("X-Application-Key", integrationIdOrNull);
 
@@ -155,7 +155,7 @@ namespace SigmabotSync.Infrastructure.External
         {
             using (var request = new HttpRequestMessage(HttpMethod.Post, requestUrl))
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authorizationHeaderBase64);
+                AconexAuthSession.Apply(request.Headers, authorizationHeaderBase64);
                 if (!string.IsNullOrEmpty(integrationIdOrNull))
                     request.Headers.TryAddWithoutValidation("X-Application-Key", integrationIdOrNull);
 

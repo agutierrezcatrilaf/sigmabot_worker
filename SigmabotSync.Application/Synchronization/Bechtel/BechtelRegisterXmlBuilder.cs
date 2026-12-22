@@ -78,7 +78,7 @@ namespace SigmabotSync.Application.Synchronization.Bechtel
             error = null;
             if (destinoActual == null || destinoActual.Count == 0)
             {
-                error = "Sin datos del documento existente en SALFA.";
+                error = "Sin datos del documento existente en el destino.";
                 return null;
             }
 

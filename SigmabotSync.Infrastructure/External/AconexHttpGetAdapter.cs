@@ -1,6 +1,5 @@
 using System;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using SigmabotSync.Domain.Ports;
@@ -25,9 +24,9 @@ namespace SigmabotSync.Infrastructure.External
             if (string.IsNullOrWhiteSpace(request.Url))
                 throw new ArgumentException("Url requerida.", nameof(request));
 
-            using (var msg = new HttpRequestMessage(HttpMethod.Get, request.Url))
+            using (var msg = new HttpRequestMessage(HttpMethod.Get, AconexAuthSession.RewriteUrl(request.Url)))
             {
-                msg.Headers.Authorization = new AuthenticationHeaderValue("Basic", request.AuthorizationHeaderBase64);
+                AconexAuthSession.Apply(msg.Headers, request.AuthorizationHeaderBase64);
 
                 if (!string.IsNullOrWhiteSpace(request.Accept))
                     msg.Headers.TryAddWithoutValidation("Accept", request.Accept);

@@ -3,6 +3,13 @@
   "Credenciales": {
     "EncryptionKey": "MISMA_CLAVE_BASE64_32_BYTES_QUE_API"
   },
+  "AconexOAuth": {
+    "ClientId": "CLIENT_ID_USER_BOUND",
+    "ClientSecret": "CLIENT_SECRET",
+    "LobbyUrl": "https://constructionandengineering.oraclecloud.com",
+    "UserId": "",
+    "UserSite": "https://us1.aconex.com"
+  },
   "Logging": {
     "Directory": "Logs",
     "Level": "Info"

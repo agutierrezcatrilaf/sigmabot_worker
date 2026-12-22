@@ -18,5 +18,7 @@ namespace SigmabotSync.Application.Synchronization.Bechtel
         public string CampoCodigoBechtel { get; set; }
         public string CampoCodigoCliente { get; set; }
         public string CamposConsultaOrigen { get; set; }
+        /// <summary>Vuelta: allowlist de estatus SALFA. Vacío = cualquier estatus con homologación a Bechtel.</summary>
+        public string IdEstatusDocumentoDestino { get; set; }
     }
 }

@@ -32,10 +32,12 @@ namespace SigmabotSync.Console
 #endif
 
         private static ICredencialClaveProtector _claveProtector = NullCredencialClaveProtector.Instance;
+        private static AconexSettings _settings;
 
         static async Task Main(string[] args)
         {
             var settings = CargarSettings();
+            _settings = settings;
             DailyLog.Inicializar(settings?.Logging?.Directory);
             LogLevelConfig.Configure(settings?.Logging?.Level);
             var nivelLog = LogLevelConfig.MaxNivelVerbose >= 2 ? "Debug" : "Info";
@@ -191,6 +193,9 @@ namespace SigmabotSync.Console
                     return;
 
                 if (!ObtenerYValidarCredenciales(trabajoConfig, connectionString, out var credAconex, out var credBd))
+                    return;
+
+                if (!ConfigurarAutenticacionAconex(credAconex))
                     return;
 
                 string tipoTrabajo = (trabajoConfig.TipoTrabajo ?? "").Trim();
@@ -632,7 +637,7 @@ namespace SigmabotSync.Console
             var proyectos = trabajoConfig.GetProyectosSync();
             string auth = SigmabotSync.Application.Common.Utilities.EncodeTexto(
                 (credAconex.Aconex_Usuario ?? "") + ":" + (credAconex.Aconex_Clave ?? ""));
-            string baseUrl = credAconex.GetAconexBaseUrl();
+            string baseUrl = AconexAuthSession.ResolveApiBaseUrl(credAconex.GetAconexBaseUrl());
             int diasLookback = trabajoConfig.ResolverDiasLookbackTransmittal();
             string bdConnection = credBd.GetConnectionString();
 
@@ -728,14 +733,14 @@ namespace SigmabotSync.Console
         {
             string auth = SigmabotSync.Application.Common.Utilities.EncodeTexto(
                 (credAconex.Aconex_Usuario ?? "") + ":" + (credAconex.Aconex_Clave ?? ""));
-            string baseUrl = credAconex.GetAconexBaseUrl();
+            string baseUrl = AconexAuthSession.ResolveApiBaseUrl(credAconex.GetAconexBaseUrl());
             int diasLookback = trabajoConfig.ResolverDiasLookbackTransmittal();
             string bdConnection = credBd.GetConnectionString();
             string bechtelLabel = string.IsNullOrWhiteSpace(trabajoConfig.Proyecto) ? "Bechtel" : trabajoConfig.Proyecto.Trim();
             string salfaLabel = string.IsNullOrWhiteSpace(trabajoConfig.Proyecto2) ? "SALFA" : trabajoConfig.Proyecto2.Trim();
 
             SigmabotSync.Application.Common.Utilities.Wlog(
-                "Sincronizando " + bechtelLabel + " → " + salfaLabel + ".", 0);
+                "Sincronizando " + bechtelLabel + " → " + salfaLabel + " por transmittals, y " + salfaLabel + " → " + bechtelLabel + " por workflows.", 0);
             SigmabotSync.Application.Common.Utilities.Wlog(
                 "Configuración BechtelSync (IdTrabajo=" + trabajoConfig.IdTrabajo + "): Bechtel="
                 + trabajoConfig.IdProyecto + ", SALFA=" + trabajoConfig.IdProyecto2
@@ -746,6 +751,7 @@ namespace SigmabotSync.Console
 
             var httpGet = new AconexHttpGetAdapter();
             IMailTransmittalReadPort mailRead = new AconexMailTransmittalAdapter(httpGet);
+            IWorkflowReadPort workflowRead = new AconexWorkflowAdapter(httpGet);
             ITransmittalSyncStatePort syncState = new TransmittalSyncStateService(bdConnection);
 
             using (var registerWritePort = new AconexRegisterWriteAdapter())
@@ -755,6 +761,8 @@ namespace SigmabotSync.Console
             {
                 var syncService = new BechtelSyncService(
                     mailRead, registerWritePort, contentPort, registerSearchPort, registerMetadataPort, syncState);
+                var returnService = new BechtelReturnSyncService(
+                    workflowRead, registerWritePort, contentPort, registerSearchPort, registerMetadataPort, syncState);
 
                 var request = new BechtelSyncRunRequest
                 {
@@ -773,26 +781,34 @@ namespace SigmabotSync.Console
                     CorrTypeIdOrigen = trabajoConfig.CorrTypeIdOrigen.Value,
                     CampoCodigoBechtel = trabajoConfig.CampoCodigoBechtel,
                     CampoCodigoCliente = trabajoConfig.CampoCodigoCliente,
-                    CamposConsultaOrigen = trabajoConfig.CamposConsulta
+                    CamposConsultaOrigen = trabajoConfig.CamposConsulta,
+                    IdEstatusDocumentoDestino = trabajoConfig.IdEstatusDocumentoDestino
                 };
 
-                var syncResult = await syncService.RunAsync(
-                    request,
-                    (status, nivel) =>
-                    {
-                        string linea = nivel == 0 ? status : "[BechtelSync] " + status;
-                        SigmabotSync.Application.Common.Utilities.Wlog(linea, nivel);
-                    });
+                Action<string, int> log = (status, nivel) =>
+                {
+                    string linea = nivel == 0 ? status : "[BechtelSync] " + status;
+                    SigmabotSync.Application.Common.Utilities.Wlog(linea, nivel);
+                };
 
+                var ida = await syncService.RunAsync(request, log);
                 etapasEjecutadas.Add("BechtelSync");
 
-                var direccion = EjecucionResumenSerializer.FromTransmittalResult(syncResult);
+                var vuelta = await returnService.RunAsync(request, log);
+                etapasEjecutadas.Add("BechtelSyncVuelta");
+
+                var direcciones = new List<ProjectSyncDireccionResumen>();
+                var resumenIda = EjecucionResumenSerializer.FromTransmittalResult(ida);
+                var resumenVuelta = EjecucionResumenSerializer.FromTransmittalResult(vuelta);
+                if (resumenIda != null)
+                    direcciones.Add(resumenIda);
+                if (resumenVuelta != null)
+                    direcciones.Add(resumenVuelta);
+
                 return new EjecucionResumen
                 {
                     Tipo = TipoTrabajoIds.BechtelSync,
-                    Direcciones = direccion == null
-                        ? new List<ProjectSyncDireccionResumen>()
-                        : new List<ProjectSyncDireccionResumen> { direccion }
+                    Direcciones = direcciones
                 };
             }
         }
@@ -1142,6 +1158,32 @@ namespace SigmabotSync.Console
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Activa OAuth user-bound si hay Client ID y secreto; si no, deja Basic.
+        /// </summary>
+        private static bool ConfigurarAutenticacionAconex(Credencial credAconex)
+        {
+            AconexAuthSession.Configure(_settings?.AconexOAuth, credAconex);
+            if (!AconexAuthSession.IsOAuthEnabled)
+            {
+                SigmabotSync.Application.Common.Utilities.Wlog("Autenticación Aconex: Basic. OAuth no está configurado.", 0);
+                return true;
+            }
+
+            try
+            {
+                AconexAuthSession.GetAccessToken();
+                SigmabotSync.Application.Common.Utilities.Wlog(
+                    "Autenticación Aconex: OAuth user-bound. API " + AconexAuthSession.ResourceServer + ".", 0);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                SigmabotSync.Application.Common.Utilities.Wlog("ERROR: No se pudo autenticar con OAuth de Aconex. " + ex.Message, 0);
+                return false;
+            }
         }
     }
 }

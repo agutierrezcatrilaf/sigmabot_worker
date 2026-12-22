@@ -16,7 +16,7 @@ namespace SigmabotSync.Infrastructure.External
         {
             using (var client = CreateClient())
             {
-                var response = await client.GetAsync("https://us1.aconex.com/api/projects");
+                var response = await client.GetAsync(AconexAuthSession.RewriteUrl("https://us1.aconex.com/api/projects"));
                 response.EnsureSuccessStatusCode();
 
                 var xml = await response.Content.ReadAsStringAsync();

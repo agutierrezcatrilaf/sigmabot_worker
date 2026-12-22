@@ -16,7 +16,7 @@ namespace SigmabotSync.Infrastructure.External
         {
             using (var client = CreateClient())
             {
-                var response = await client.GetAsync("https://us1.aconex.com/api/user");
+                var response = await client.GetAsync(AconexAuthSession.RewriteUrl("https://us1.aconex.com/api/user"));
 
                 response.EnsureSuccessStatusCode();
                 var xml = await response.Content.ReadAsStringAsync();
@@ -28,7 +28,7 @@ namespace SigmabotSync.Infrastructure.External
         {
             using (var client = CreateClient())
             {
-                var response = await client.GetAsync("https://us1.aconex.com/api/user");
+                var response = await client.GetAsync(AconexAuthSession.RewriteUrl("https://us1.aconex.com/api/user"));
                 return response.IsSuccessStatusCode;  // 200 = credenciales válidas
             }
         }

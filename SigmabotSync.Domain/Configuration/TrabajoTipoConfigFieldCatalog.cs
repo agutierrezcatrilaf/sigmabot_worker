@@ -56,9 +56,9 @@ namespace SigmabotSync.Domain.Configuration
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.IdEstatusDocumentoDestino,
                 "Estatus permitidos (vuelta a Codelco)",
-                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync },
+                tiposDondeVisible: new[] { TipoTrabajoIds.ProjectSync, TipoTrabajoIds.BechtelSync },
                 tiposDondeObligatorio: Array.Empty<string>(),
-                ayuda: "Solo sincroniza a Codelco adjuntos con este estatus (ej. 1207959768 = Emitido para Revisión). Si hay más de uno, sepáralos con coma. Si lo dejas vacío, no filtra por estatus."),
+                ayuda: "En ProjectSync filtra la vuelta a Codelco. En BechtelSync filtra la vuelta por workflow SALFA. Varios valores separados por coma. Vacío = no filtra por estatus."),
 
             new TrabajoConfiguracionCampoDefinicion(
                 TrabajosConfiguracionKeyNames.SubjectFiltroTransmittalVuelta,

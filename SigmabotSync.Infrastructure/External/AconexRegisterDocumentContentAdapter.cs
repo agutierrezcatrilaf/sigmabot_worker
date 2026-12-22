@@ -43,13 +43,13 @@ namespace SigmabotSync.Infrastructure.External
                 throw new ArgumentException("documentId requerido.", nameof(documentId));
 
             string root = baseUrl.TrimEnd('/');
-            string url = $"{root}/api/projects/{projectId}/register/{documentId}";
+            string url = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register/{documentId}");
 
             try
             {
                 using (var request = new HttpRequestMessage(HttpMethod.Get, url))
                 {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authorizationHeaderBase64);
+                    AconexAuthSession.Apply(request.Headers, authorizationHeaderBase64);
 
                     using (var response = await _httpClient
                                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)

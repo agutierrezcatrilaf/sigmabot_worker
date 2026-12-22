@@ -45,11 +45,11 @@ namespace SigmabotSync.Infrastructure.External
                 return null;
 
             string root = (baseUrl ?? "https://us1.aconex.com").TrimEnd('/');
-            string uri = $"{root}/api/projects/{projectId}/register/{documentId.Trim()}/metadata";
+            string uri = AconexAuthSession.RewriteUrl($"{root}/api/projects/{projectId}/register/{documentId.Trim()}/metadata");
 
             using (var request = new HttpRequestMessage(HttpMethod.Get, uri))
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authorizationHeaderBase64);
+                AconexAuthSession.Apply(request.Headers, authorizationHeaderBase64);
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/xml"));
 
                 using (var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false))

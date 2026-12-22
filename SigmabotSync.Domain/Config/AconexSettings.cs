@@ -25,6 +25,9 @@ namespace SigmabotSync.Domain.Config
         /// <summary>Cifrado de claves en tabla Credenciales (misma EncryptionKey que la API).</summary>
         public CredencialesSettings Credenciales { get; set; }
 
+        /// <summary>OAuth user-bound. Si ClientId y ClientSecret están presentes, el worker deja de usar Basic.</summary>
+        public AconexOAuthSettings AconexOAuth { get; set; }
+
         /// <summary>Directorio de log diario (opcional).</summary>
         public LoggingSettings Logging { get; set; }
 

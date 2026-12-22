@@ -1,10 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace SigmabotSync.Infrastructure.External
 {
@@ -21,10 +18,10 @@ namespace SigmabotSync.Infrastructure.External
                 Encoding.UTF8.GetBytes($"{_username}:{_password}")
             );
 
-            client.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Basic", auth);
+            AconexAuthSession.Apply(client.DefaultRequestHeaders, auth);
 
-            client.DefaultRequestHeaders.Add("X-Application-Key", _integrationId);
+            if (!string.IsNullOrWhiteSpace(_integrationId))
+                client.DefaultRequestHeaders.Add("X-Application-Key", _integrationId);
 
             return client;
         }
